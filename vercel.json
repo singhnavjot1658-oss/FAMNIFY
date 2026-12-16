@@ -1,8 +1,0 @@
-{
-  "rewrites": [
-    { "source": "/v1/create", "destination": "/api/index.py" },
-    { "source": "/v1/check", "destination": "/api/index.py" },
-    { "source": "/v1/testmail", "destination": "/api/index.py" },
-    { "source": "/health", "destination": "/api/index.py" }
-  ]
-}
