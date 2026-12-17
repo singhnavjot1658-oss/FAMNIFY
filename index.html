@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FamPay UPI Gateway — Premium Wood</title>
+<style>
+  :root {
+    --wood-dark: #3e2723;
+    --wood-mid: #5d4037;
+    --wood-light: #8d6e63;
+    --wood-pale: #a1887f;
+    --wood-cream: #efebe9;
+    --wood-gold: #c9a227;
+    --wood-accent: #bf360c;
+    --text-light: #f5f0e8;
+    --text-dark: #2c1810;
+    --shadow: 0 12px 40px rgba(0,0,0,0.45);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    color: var(--text-dark);
+    background: 
+      repeating-linear-gradient(
+        90deg,
+        #4e342e 0px, #5d4037 2px, #6d4c41 4px, #5d4037 6px, #4e342e 8px
+      );
+    background-size: 40px 100%;
+    overflow-x: hidden;
+  }
+
+  /* ===== WOOD PANEL BASE ===== */
+  .wood-panel {
+    background: linear-gradient(145deg, #6d4c41 0%, #5d4037 40%, #4e342e 100%);
+    border: 3px solid #3e2723;
+    border-radius: 14px;
+    box-shadow: 
+      inset 0 1px 0 rgba(255,255,255,0.12),
+      inset 0 -2px 6px rgba(0,0,0,0.35),
+      var(--shadow);
+    position: relative;
+  }
+  .wood-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 11px;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      rgba(255,255,255,0.03) 1px,
+      transparent 3px,
+      rgba(0,0,0,0.04) 5px,
+      transparent 8px
+    );
+    pointer-events: none;
+  }
+
+  /* ===== LOGIN PAGE ===== */
+  #loginPage {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 16px;
+    position: relative;
+  }
+
+  .hanging-wrapper {
+    perspective: 1200px;
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+  }
+
+  /* Chain */
+  .chain {
+    position: absolute;
+    top: -90px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 18px;
+    height: 100px;
+    z-index: 5;
+  }
+  .chain-link {
+    width: 14px;
+    height: 22px;
+    border: 3px solid #78909c;
+    border-radius: 50%;
+    margin: -6px auto 0;
+    background: linear-gradient(145deg, #90a4ae, #546e7a);
+    box-shadow: inset 0 1px 2px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.4);
+  }
+  .chain-link:nth-child(odd) {
+    transform: rotateY(90deg);
+  }
+  .chain-hook {
+    width: 22px;
+    height: 22px;
+    border: 4px solid #607d8b;
+    border-radius: 50%;
+    margin: 0 auto;
+    background: radial-gradient(circle at 30% 30%, #90a4ae, #455a64);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+  }
+
+  .hanging-box {
+    transform-origin: top center;
+    transition: transform 0.15s ease-out;
+    will-change: transform;
+  }
+  .hanging-box.swinging {
+    animation: gentleSwing 4s ease-in-out infinite;
+  }
+  @keyframes gentleSwing {
+    0%, 100% { transform: rotate(-2.5deg); }
+    50% { transform: rotate(2.5deg); }
+  }
+
+  .login-card {
+    padding: 32px 28px 28px;
+    color: var(--text-light);
+  }
+
+  .login-card h1 {
+    font-size: 26px;
+    font-weight: 800;
+    text-align: center;
+    margin-bottom: 6px;
+    color: #ffe0b2;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    letter-spacing: 0.5px;
+  }
+  .login-card .subtitle {
+    text-align: center;
+    font-size: 13px;
+    color: #d7ccc8;
+    margin-bottom: 22px;
+  }
+
+  .auth-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .auth-tabs .tab {
+    flex: 1;
+    padding: 11px;
+    border: 2px solid #3e2723;
+    background: linear-gradient(180deg, #5d4037, #4e342e);
+    color: #d7ccc8;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 14px;
+    transition: all 0.2s;
+  }
+  .auth-tabs .tab.active {
+    background: linear-gradient(180deg, #c9a227, #a67c00);
+    color: #2c1810;
+    border-color: #8d6e00;
+    box-shadow: 0 0 12px rgba(201,162,39,0.4);
+  }
+
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #efd9c4;
+    margin: 14px 0 6px;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 13px 14px;
+    border: 2px solid #3e2723;
+    border-radius: 8px;
+    font-size: 15px;
+    background: #efebe9;
+    color: var(--text-dark);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus, select:focus {
+    border-color: var(--wood-gold);
+    box-shadow: 0 0 0 3px rgba(201,162,39,0.25);
+  }
+
+  .btn {
+    width: 100%;
+    margin-top: 18px;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn.primary {
+    background: linear-gradient(180deg, #c9a227, #a67c00);
+    color: #2c1810;
+    box-shadow: 0 4px 14px rgba(166,124,0,0.4);
+  }
+  .btn.primary:hover { box-shadow: 0 6px 18px rgba(166,124,0,0.55); }
+  .btn.secondary {
+    background: linear-gradient(180deg, #6d4c41, #4e342e);
+    color: #efebe9;
+    border: 2px solid #3e2723;
+  }
+  .btn.danger {
+    background: linear-gradient(180deg, #c62828, #8e0000);
+    color: #fff;
+  }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .msg {
+    margin-top: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    min-height: 18px;
+  }
+  .msg.ok { color: #a5d6a7; }
+  .msg.err { color: #ef9a9a; }
+
+  /* ===== DASHBOARD LAYOUT ===== */
+  #dashPage { display: none; min-height: 100vh; }
+
+  .topbar {
+    background: linear-gradient(180deg, #4e342e, #3e2723);
+    border-bottom: 3px solid #2c1810;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  }
+  .topbar h1 {
+    font-size: 18px;
+    font-weight: 800;
+    color: #ffe0b2;
+    letter-spacing: 0.3px;
+  }
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .topbar .nav-btn {
+    background: none;
+    border: 1px solid #6d4c41;
+    color: #efd9c4;
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .topbar .nav-btn:hover { background: #5d4037; color: #fff; }
+  .topbar .nav-btn.logout { border-color: #c62828; color: #ef9a9a; }
+  .topbar .nav-btn.logout:hover { background: #c62828; color: #fff; }
+
+  .layout {
+    display: flex;
+    min-height: calc(100vh - 56px);
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 230px;
+    background: linear-gradient(180deg, #4e342e 0%, #3e2723 100%);
+    border-right: 3px solid #2c1810;
+    padding: 18px 12px;
+    flex-shrink: 0;
+  }
+  .sidebar .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    margin-bottom: 6px;
+    border-radius: 8px;
+    color: #d7ccc8;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+  }
+  .sidebar .menu-item:hover {
+    background: rgba(255,255,255,0.06);
+    color: #fff;
+  }
+  .sidebar .menu-item.active {
+    background: linear-gradient(90deg, #c9a22733, transparent);
+    border-color: #c9a22755;
+    color: #ffe0b2;
+  }
+  .sidebar .menu-item .icon { font-size: 18px; width: 24px; text-align: center; }
+
+  .main-content {
+    flex: 1;
+    padding: 24px 20px 40px;
+    overflow-y: auto;
+    background: 
+      linear-gradient(180deg, rgba(62,39,35,0.15), transparent 120px),
+      repeating-linear-gradient(90deg, #5d4037 0px, #6d4c41 3px, #5d4037 6px);
+  }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .section-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: #ffe0b2;
+    margin-bottom: 6px;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+  }
+  .section-sub {
+    color: #d7ccc8;
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+
+  .card {
+    background: linear-gradient(145deg, #6d4c41, #5d4037);
+    border: 2px solid #3e2723;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 18px;
+    box-shadow: 
+      inset 0 1px 0 rgba(255,255,255,0.1),
+      0 8px 24px rgba(0,0,0,0.35);
+    color: var(--text-light);
+  }
+  .card h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #ffe0b2;
+    margin-bottom: 12px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .stat-box {
+    background: linear-gradient(145deg, #5d4037, #4e342e);
+    border: 2px solid #3e2723;
+    border-radius: 10px;
+    padding: 18px 16px;
+    text-align: center;
+  }
+  .stat-box .num {
+    font-size: 28px;
+    font-weight: 800;
+    color: #c9a227;
+  }
+  .stat-box .lbl {
+    font-size: 12px;
+    color: #d7ccc8;
+    margin-top: 4px;
+  }
+
+  .api-box {
+    background: #3e2723;
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .api-key {
+    font-family: monospace;
+    font-size: 13px;
+    font-weight: 700;
+    word-break: break-all;
+    color: #ffe0b2;
+  }
+  .copy-btn {
+    background: #c9a227;
+    color: #2c1810;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .badge.ok { background: #2e7d32; color: #c8e6c9; }
+  .badge.warn { background: #e65100; color: #ffe0b2; }
+
+  .hint {
+    font-size: 12px;
+    color: #bcaaa4;
+    margin-top: 10px;
+    line-height: 1.5;
+  }
+
+  .qr-preview { text-align: center; margin-top: 14px; }
+  .qr-preview img {
+    width: 200px; height: 200px;
+    border-radius: 10px;
+    border: 3px solid #3e2723;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+  }
+
+  /* Docs */
+  pre {
+    background: #2c1810;
+    color: #e8d5b7;
+    padding: 14px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 12px;
+    margin: 10px 0;
+    border: 1px solid #5d4037;
+  }
+  code { color: #c9a227; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid #5d4037;
+  }
+  th {
+    color: #c9a227;
+    font-weight: 700;
+    background: #3e2723;
+  }
+  td { color: #efebe9; }
+
+  /* Mobile */
+  .menu-toggle {
+    display: none;
+    background: none;
+    border: 1px solid #6d4c41;
+    color: #efd9c4;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 18px;
+    cursor: pointer;
+  }
+
+  @media (max-width: 768px) {
+    .sidebar {
+      position: fixed;
+      left: -240px;
+      top: 56px;
+      bottom: 0;
+      z-index: 30;
+      transition: left 0.25s;
+    }
+    .sidebar.open { left: 0; }
+    .menu-toggle { display: block; }
+    .layout { flex-direction: column; }
+    .main-content { padding: 16px 12px 30px; }
+  }
+
+  .hidden { display: none !important; }
+
+  /* Admin specific */
+  .admin-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .admin-actions .btn { width: auto; margin-top: 0; padding: 8px 14px; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<!-- ==================== LOGIN PAGE ==================== -->
+<div id="loginPage">
+  <div class="hanging-wrapper">
+    <div class="chain">
+      <div class="chain-hook"></div>
+      <div class="chain-link"></div>
+      <div class="chain-link"></div>
+      <div class="chain-link"></div>
+      <div class="chain-link"></div>
+    </div>
+
+    <div class="hanging-box swinging" id="hangingBox">
+      <div class="wood-panel login-card">
+        <h1>🪵 UPI Gateway</h1>
+        <div class="subtitle">Premium FamPay Auto Payment System</div>
+
+        <div class="auth-tabs">
+          <button class="tab active" id="tabLogin" onclick="switchTab('login')">Login</button>
+          <button class="tab" id="tabRegister" onclick="switchTab('register')">Register</button>
+        </div>
+
+        <label>Email</label>
+        <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email" />
+
+        <label>Password (min 6 characters)</label>
+        <input id="authPassword" type="password" placeholder="••••••••" autocomplete="current-password" />
+
+        <button class="btn primary" id="authBtn" onclick="submitAuth()">Login</button>
+        <div id="authMsg" class="msg"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== DASHBOARD ==================== -->
+<div id="dashPage">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+      <h1>🪵 FamPay Gateway</h1>
+    </div>
+    <div class="topbar-right">
+      <span id="userEmailLabel" style="color:#d7ccc8;font-size:13px;"></span>
+      <button class="nav-btn logout" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="menu-item active" data-section="home" onclick="showSection('home')">
+        <span class="icon">🏠</span> Dashboard
+      </div>
+      <div class="menu-item" data-section="config" onclick="showSection('config')">
+        <span class="icon">⚙️</span> Gateway Setup
+      </div>
+      <div class="menu-item" data-section="test" onclick="showSection('test')">
+        <span class="icon">🧪</span> Test QR
+      </div>
+      <div class="menu-item" data-section="docs" onclick="showSection('docs')">
+        <span class="icon">📖</span> API Docs
+      </div>
+      <div class="menu-item" data-section="account" onclick="showSection('account')">
+        <span class="icon">👤</span> My Account
+      </div>
+      <div class="menu-item hidden" id="adminMenu" data-section="admin" onclick="showSection('admin')">
+        <span class="icon">🛡️</span> Admin Panel
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <!-- HOME -->
+      <div id="sec-home" class="section active">
+        <div class="section-title">Welcome, <span id="hiName">User</span></div>
+        <div class="section-sub">Your personal UPI payment gateway dashboard</div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="num" id="statStatus">—</div>
+            <div class="lbl">Gateway Status</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" id="statExpiry">15</div>
+            <div class="lbl">QR Expiry (min)</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" id="statUpi">—</div>
+            <div class="lbl">UPI Linked</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Your API Key</h3>
+          <div class="api-box">
+            <div class="api-key" id="apiKeyText">—</div>
+            <button class="copy-btn" onclick="copyApiKey()">Copy</button>
+          </div>
+          <div class="hint">Is API key ko apne app / website me use karo. Header: <code>X-API-Key</code></div>
+        </div>
+      </div>
+
+      <!-- CONFIG -->
+      <div id="sec-config" class="section">
+        <div class="section-title">Gateway Setup</div>
+        <div class="section-sub">UPI, Gmail aur expiry settings</div>
+
+        <div class="card">
+          <div id="statusBadge" class="badge warn">Not Configured</div>
+
+          <label>FamPay UPI ID</label>
+          <input id="fampayUpi" placeholder="yourname@fam" />
+
+          <label>Gmail Email (for payment alerts)</label>
+          <input id="gmailEmail" type="email" placeholder="yourname@gmail.com" />
+
+          <label>Gmail App Password (16 digit)</label>
+          <input id="gmailAppPassword" placeholder="xxxx xxxx xxxx xxxx" />
+
+          <label>Merchant Name</label>
+          <input id="merchantName" placeholder="Your Brand Name" value="Merchant" />
+
+          <label>QR / Order Expiry (minutes)</label>
+          <input id="expiryMinutes" type="number" min="1" max="1440" value="15" placeholder="15" />
+          <div class="hint">Kitne minutes baad QR expire ho jaye. Min 1, Max 1440 (24 hours). Default 15.</div>
+
+          <button class="btn primary" id="saveBtn" onclick="saveConfig()">Save & Activate</button>
+          <button class="btn secondary" onclick="testMail()" style="margin-top:10px;">Test Gmail Connection</button>
+          <div id="saveMsg" class="msg"></div>
+
+          <div class="hint" style="margin-top:16px;">
+            <strong>Gmail App Password kaise banaye:</strong><br>
+            Google Account → Security → 2-Step Verification ON → App Passwords → Generate 16-digit password.<br>
+            Gmail Settings me IMAP enable hona chahiye.
+          </div>
+        </div>
+      </div>
+
+      <!-- TEST -->
+      <div id="sec-test" class="section">
+        <div class="section-title">Test Your Gateway</div>
+        <div class="section-sub">₹10 ka test QR generate karo</div>
+
+        <div class="card">
+          <label>Amount (₹)</label>
+          <input id="testAmount" type="number" min="1" value="10" />
+          <button class="btn primary" onclick="testCreate()">Generate Test QR</button>
+          <div id="testResult" class="msg"></div>
+          <div id="qrPreview" class="qr-preview"></div>
+        </div>
+      </div>
+
+      <!-- DOCS -->
+      <div id="sec-docs" class="section">
+        <div class="section-title">API Documentation</div>
+        <div class="section-sub">Base URL: <code id="docBase"></code></div>
+
+        <div class="card">
+          <h3>1. Create Order</h3>
+          <pre>POST /v1/create
+Header: X-API-Key: YOUR_API_KEY
+Content-Type: application/json
+
+Body:
+{
+  "amount": 100
+}</pre>
+
+          <h3>2. Check Payment Status</h3>
+          <pre>GET /v1/check?order_id=ord_xxx&api_key=YOUR_API_KEY
+
+Response (paid):
+{
+  "status": "paid",
+  "order_id": "ord_...",
+  "amount": 100,
+  "utr": "123456789012",
+  "paid_at": "2026-..."
+}</pre>
+
+          <h3>3. Test Gmail Connection</h3>
+          <pre>GET /v1/testmail?api_key=YOUR_API_KEY</pre>
+
+          <h3>4. Python Example</h3>
+          <pre>import requests
+
+API_KEY = "YOUR_API_KEY"
+BASE = "<span id="docBasePy"></span>"
+
+r = requests.post(
+    f"{BASE}/v1/create",
+    headers={"X-API-Key": API_KEY},
+    json={"amount": 50}
+)
+print(r.json())
+
+# Check status
+order_id = r.json()["order_id"]
+s = requests.get(f"{BASE}/v1/check", params={
+    "order_id": order_id,
+    "api_key": API_KEY
+})
+print(s.json())</pre>
+
+          <h3>5. cURL Example</h3>
+          <pre>curl -X POST https://your-domain.vercel.app/v1/create \
+  -H "X-API-Key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"amount": 25}'</pre>
+        </div>
+      </div>
+
+      <!-- ACCOUNT -->
+      <div id="sec-account" class="section">
+        <div class="section-title">My Account</div>
+        <div class="section-sub">Account details & security</div>
+
+        <div class="card">
+          <label>Email</label>
+          <input id="accEmail" disabled />
+
+          <label>API Key</label>
+          <div class="api-box">
+            <div class="api-key" id="accApiKey">—</div>
+            <button class="copy-btn" onclick="copyApiKey()">Copy</button>
+          </div>
+
+          <label>Change Password</label>
+          <input id="newPassword" type="password" placeholder="New password (min 6)" />
+          <button class="btn primary" onclick="changePassword()">Update Password</button>
+          <div id="accMsg" class="msg"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN -->
+      <div id="sec-admin" class="section">
+        <div class="section-title">🛡️ Admin Panel</div>
+        <div class="section-sub">Full control over the system</div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="num" id="adminTotalUsers">0</div>
+            <div class="lbl">Total Users</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" id="adminActiveGateways">0</div>
+            <div class="lbl">Active Gateways</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" id="adminConfigured">0</div>
+            <div class="lbl">Configured</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>All Users</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Email / Username</th>
+                  <th>API Key</th>
+                  <th>Configured</th>
+                  <th>Expiry</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminUsersBody">
+                <tr><td colspan="5" style="text-align:center;color:#bcaaa4;">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Admin Settings</h3>
+          <label>Add / Promote Admin (enter email)</label>
+          <input id="promoteEmail" placeholder="user@example.com" />
+          <button class="btn primary" onclick="promoteAdmin()" style="margin-top:10px;">Make Admin</button>
+          <div id="adminMsg" class="msg"></div>
+          <div class="hint">Admin list Firestore me <code>admins</code> collection me store hota hai. Pehla admin aap manually set kar sakte ho.</div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script>
+// ============================================================
+// FIREBASE CONFIG
+// ============================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyDSRo4mlyWqqCknJFwUDNUWPvo7sTTn9j4",
+  authDomain: "famnify-4bf1d.firebaseapp.com",
+  databaseURL: "https://famnify-4bf1d-default-rtdb.firebaseio.com",
+  projectId: "famnify-4bf1d",
+  storageBucket: "famnify-4bf1d.firebasestorage.app",
+  messagingSenderId: "1046368377016",
+  appId: "1:1046368377016:web:bebecba89e8e2444dabc4d",
+  measurementId: "G-W9SCRTZTB1"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+let mode = "login";
+let currentUser = null;
+let currentApiKey = null;
+let isAdmin = false;
+
+// ===== Hanging box interaction =====
+const box = document.getElementById("hangingBox");
+
+document.addEventListener("mousemove", (e) => {
+  if (!box || document.getElementById("loginPage").style.display === "none") return;
+  const rect = box.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const diff = (e.clientX - centerX) / (window.innerWidth / 2);
+  const angle = Math.max(-12, Math.min(12, diff * 10));
+  box.classList.remove("swinging");
+  box.style.transform = `rotate(${angle}deg)`;
+});
+
+document.addEventListener("mouseleave", () => {
+  if (box) {
+    box.style.transform = "";
+    box.classList.add("swinging");
+  }
+});
+
+document.addEventListener("touchmove", (e) => {
+  if (!box || !e.touches[0]) return;
+  const rect = box.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const diff = (e.touches[0].clientX - centerX) / (window.innerWidth / 2);
+  const angle = Math.max(-12, Math.min(12, diff * 10));
+  box.classList.remove("swinging");
+  box.style.transform = `rotate(${angle}deg)`;
+}, { passive: true });
+
+function switchTab(m) {
+  mode = m;
+  document.getElementById("tabLogin").classList.toggle("active", m === "login");
+  document.getElementById("tabRegister").classList.toggle("active", m === "register");
+  document.getElementById("authBtn").textContent = m === "login" ? "Login" : "Register";
+  document.getElementById("authMsg").textContent = "";
+}
+
+function setMsg(id, text, ok) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text || "";
+  el.className = "msg " + (ok ? "ok" : "err");
+}
+
+function genApiKey(email) {
+  const base = (email || "user").split("@")[0].toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12);
+  const rand = [...crypto.getRandomValues(new Uint8Array(6))]
+    .map(b => b.toString(16).padStart(2, "0")).join("");
+  return `fp_${base}_${rand}`;
+}
+
+async function submitAuth() {
+  const email = document.getElementById("authEmail").value.trim().toLowerCase();
+  const password = document.getElementById("authPassword").value;
+
+  if (!email || !email.includes("@")) return setMsg("authMsg", "Sahi email daalo", false);
+  if (!password || password.length < 6) return setMsg("authMsg", "Password kam se kam 6 characters ka hona chahiye", false);
+
+  document.getElementById("authBtn").disabled = true;
+  setMsg("authMsg", "Please wait...", true);
+
+  try {
+    if (mode === "register") {
+      const cred = await auth.createUserWithEmailAndPassword(email, password);
+      const apiKey = genApiKey(email);
+      await db.collection("users").doc(cred.user.uid).set({
+        email,
+        apiKey,
+        role: "user",
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      setMsg("authMsg", "✅ Account ban gaya!", true);
+    } else {
+      await auth.signInWithEmailAndPassword(email, password);
+    }
+  } catch (e) {
+    let msg = e.message || "Error";
+    if (msg.includes("email-already-in-use")) msg = "Ye email already registered hai. Login karo.";
+    if (msg.includes("wrong-password") || msg.includes("invalid-credential")) msg = "Email ya password galat hai.";
+    if (msg.includes("user-not-found")) msg = "Account nahi mila. Pehle register karo.";
+    setMsg("authMsg", msg, false);
+  } finally {
+    document.getElementById("authBtn").disabled = false;
+  }
+}
+
+auth.onAuthStateChanged(async (user) => {
+  currentUser = user;
+  if (!user) {
+    document.getElementById("loginPage").style.display = "flex";
+    document.getElementById("dashPage").style.display = "none";
+    return;
+  }
+
+  document.getElementById("loginPage").style.display = "none";
+  document.getElementById("dashPage").style.display = "block";
+
+  const userDoc = await db.collection("users").doc(user.uid).get();
+  const udata = userDoc.data() || {};
+  currentApiKey = udata.apiKey || genApiKey(user.email);
+
+  if (!udata.apiKey) {
+    await db.collection("users").doc(user.uid).set({ apiKey: currentApiKey, email: user.email }, { merge: true });
+  }
+
+  document.getElementById("hiName").textContent = (user.email || "").split("@")[0];
+  document.getElementById("userEmailLabel").textContent = user.email || "";
+  document.getElementById("apiKeyText").textContent = currentApiKey;
+  document.getElementById("accEmail").value = user.email || "";
+  document.getElementById("accApiKey").textContent = currentApiKey;
+  document.getElementById("docBase").textContent = window.location.origin;
+  document.getElementById("docBasePy").textContent = window.location.origin;
+
+  isAdmin = false;
+  try {
+    const adminDoc = await db.collection("admins").doc(user.email).get();
+    if (adminDoc.exists) isAdmin = true;
+  } catch (e) {}
+  if (udata.role === "admin") isAdmin = true;
+
+  document.getElementById("adminMenu").classList.toggle("hidden", !isAdmin);
+
+  await loadConfig();
+  if (isAdmin) loadAdminData();
+});
+
+async function loadConfig() {
+  if (!currentApiKey) return;
+  try {
+    const doc = await db.collection("gateways").doc(currentApiKey).get();
+    if (doc.exists) {
+      const d = doc.data();
+      document.getElementById("fampayUpi").value = d.fampay_upi || "";
+      document.getElementById("gmailEmail").value = d.gmail_email || "";
+      document.getElementById("gmailAppPassword").value = d.gmail_app_password || "";
+      document.getElementById("merchantName").value = d.merchant_name || "Merchant";
+      document.getElementById("expiryMinutes").value = d.expiry_minutes || 15;
+      setConfigured(true);
+      document.getElementById("statStatus").textContent = "ON";
+      document.getElementById("statExpiry").textContent = d.expiry_minutes || 15;
+      document.getElementById("statUpi").textContent = (d.fampay_upi || "—").split("@")[0] || "—";
+    } else {
+      setConfigured(false);
+      document.getElementById("statStatus").textContent = "OFF";
+      document.getElementById("statExpiry").textContent = "15";
+      document.getElementById("statUpi").textContent = "—";
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function setConfigured(ok) {
+  const b = document.getElementById("statusBadge");
+  if (ok) {
+    b.textContent = "Configured & Active ✅";
+    b.className = "badge ok";
+  } else {
+    b.textContent = "Not Configured";
+    b.className = "badge warn";
+  }
+}
+
+async function saveConfig() {
+  if (!currentUser || !currentApiKey) return;
+
+  const upi = document.getElementById("fampayUpi").value.trim();
+  const gmail = document.getElementById("gmailEmail").value.trim();
+  const appPw = document.getElementById("gmailAppPassword").value.replace(/\s+/g, "");
+  const merchant = document.getElementById("merchantName").value.trim() || "Merchant";
+  let expiry = parseInt(document.getElementById("expiryMinutes").value) || 15;
+  if (expiry < 1) expiry = 1;
+  if (expiry > 1440) expiry = 1440;
+
+  if (!upi || !upi.includes("@")) return setMsg("saveMsg", "Sahi FamPay UPI ID daalo (name@fam)", false);
+  if (!gmail || !gmail.includes("@")) return setMsg("saveMsg", "Sahi Gmail daalo", false);
+  if (appPw.length < 12) return setMsg("saveMsg", "16-digit Gmail App Password daalo", false);
+
+  document.getElementById("saveBtn").disabled = true;
+  try {
+    await db.collection("gateways").doc(currentApiKey).set({
+      api_key: currentApiKey,
+      uid: currentUser.uid,
+      email: currentUser.email,
+      fampay_upi: upi,
+      gmail_email: gmail,
+      gmail_app_password: appPw,
+      merchant_name: merchant,
+      expiry_minutes: expiry,
+      active: true,
+      updated_at: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    setMsg("saveMsg", "✅ Saved & Activated!", true);
+    setConfigured(true);
+    document.getElementById("statStatus").textContent = "ON";
+    document.getElementById("statExpiry").textContent = expiry;
+    document.getElementById("statUpi").textContent = upi.split("@")[0];
+  } catch (e) {
+    setMsg("saveMsg", "Save fail: " + e.message, false);
+  } finally {
+    document.getElementById("saveBtn").disabled = false;
+  }
+}
+
+async function testMail() {
+  if (!currentApiKey) return;
+  setMsg("saveMsg", "⏳ Gmail check ho raha hai...", true);
+  try {
+    const res = await fetch(`/v1/testmail?api_key=${encodeURIComponent(currentApiKey)}`);
+    const data = await res.json();
+    if (data.status === "ok") {
+      setMsg("saveMsg", `✅ Gmail connected! Scanned: ${data.debug.scanned}, FamPay mails: ${data.debug.famMatched}`, true);
+    } else {
+      setMsg("saveMsg", `❌ Gmail fail: ${data.debug?.error || data.message}`, false);
+    }
+  } catch (e) {
+    setMsg("saveMsg", "❌ Test fail: " + e.message, false);
+  }
+}
+
+async function testCreate() {
+  if (!currentApiKey) return;
+  const amount = parseFloat(document.getElementById("testAmount").value) || 10;
+  setMsg("testResult", "⏳ QR ban raha hai...", true);
+  document.getElementById("qrPreview").innerHTML = "";
+  try {
+    const res = await fetch("/v1/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-API-Key": currentApiKey },
+      body: JSON.stringify({ amount })
+    });
+    const data = await res.json();
+    if (res.ok && data.status === "success") {
+      setMsg("testResult", `✅ Order: ${data.order_id} | Expiry: ${data.expiry_minutes || 15} min`, true);
+      if (data.qr_url || data.upi_link) {
+        const qr = data.qr_url || `https://quickchart.io/qr?text=${encodeURIComponent(data.upi_link)}&size=300`;
+        document.getElementById("qrPreview").innerHTML = `<img src="${qr}" alt="QR" />`;
+      }
+    } else {
+      setMsg("testResult", `❌ ${data.message || JSON.stringify(data)}`, false);
+    }
+  } catch (e) {
+    setMsg("testResult", "❌ Error: " + e.message, false);
+  }
+}
+
+function copyApiKey() {
+  navigator.clipboard.writeText(currentApiKey || "").then(() => {
+    alert("API Key copied!");
+  });
+}
+
+function logout() {
+  auth.signOut();
+}
+
+function showSection(name) {
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+  document.querySelectorAll(".menu-item").forEach(m => m.classList.remove("active"));
+  const sec = document.getElementById("sec-" + name);
+  if (sec) sec.classList.add("active");
+  const menu = document.querySelector(`.menu-item[data-section="${name}"]`);
+  if (menu) menu.classList.add("active");
+  document.getElementById("sidebar").classList.remove("open");
+  if (name === "admin" && isAdmin) loadAdminData();
+}
+
+function toggleSidebar() {
+  document.getElementById("sidebar").classList.toggle("open");
+}
+
+async function changePassword() {
+  const newPass = document.getElementById("newPassword").value;
+  if (!newPass || newPass.length < 6) return setMsg("accMsg", "Password min 6 characters", false);
+  try {
+    await currentUser.updatePassword(newPass);
+    setMsg("accMsg", "✅ Password updated!", true);
+    document.getElementById("newPassword").value = "";
+  } catch (e) {
+    setMsg("accMsg", "Error: " + e.message + " (re-login karke try karo)", false);
+  }
+}
+
+// ===== ADMIN =====
+async function loadAdminData() {
+  if (!isAdmin) return;
+  try {
+    const usersSnap = await db.collection("users").get();
+    const gatewaysSnap = await db.collection("gateways").get();
+
+    const gateways = {};
+    gatewaysSnap.forEach(d => { gateways[d.id] = d.data(); });
+
+    let configured = 0;
+    gatewaysSnap.forEach(d => {
+      const g = d.data();
+      if (g.fampay_upi && g.gmail_email) configured++;
+    });
+
+    document.getElementById("adminTotalUsers").textContent = usersSnap.size;
+    document.getElementById("adminActiveGateways").textContent = gatewaysSnap.size;
+    document.getElementById("adminConfigured").textContent = configured;
+
+    const tbody = document.getElementById("adminUsersBody");
+    tbody.innerHTML = "";
+
+    if (usersSnap.empty) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#bcaaa4;">No users yet</td></tr>`;
+      return;
+    }
+
+    usersSnap.forEach(doc => {
+      const u = doc.data();
+      const apiKey = u.apiKey || "—";
+      const g = gateways[apiKey] || {};
+      const conf = (g.fampay_upi && g.gmail_email) ? "✅ Yes" : "❌ No";
+      const exp = g.expiry_minutes || 15;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${u.email || u.username || doc.id}</td>
+        <td style="font-family:monospace;font-size:11px;">${apiKey.slice(0,18)}...</td>
+        <td>${conf}</td>
+        <td>${exp} min</td>
+        <td>
+          <button class="btn secondary" style="width:auto;padding:5px 10px;margin:0;font-size:11px;" onclick="copyText('${apiKey}')">Copy Key</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } catch (e) {
+    console.error("Admin load error", e);
+    document.getElementById("adminUsersBody").innerHTML =
+      `<tr><td colspan="5" style="color:#ef9a9a;">Error loading: ${e.message}</td></tr>`;
+  }
+}
+
+function copyText(t) {
+  navigator.clipboard.writeText(t);
+  alert("Copied!");
+}
+
+async function promoteAdmin() {
+  const email = (document.getElementById("promoteEmail").value || "").trim().toLowerCase();
+  if (!email || !email.includes("@")) return setMsg("adminMsg", "Sahi email daalo", false);
+  try {
+    await db.collection("admins").doc(email).set({
+      email,
+      addedBy: currentUser.email,
+      addedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    setMsg("adminMsg", `✅ ${email} ab admin hai`, true);
+    document.getElementById("promoteEmail").value = "";
+  } catch (e) {
+    setMsg("adminMsg", "Error: " + e.message, false);
+  }
+}
+</script>
+</body>
+</html>
