@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Famnify — UPI Gateway</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a1210;
+    --bg2: #0f1a16;
+    --surface: #14221c;
+    --surface2: #1a2c24;
+    --border: #243830;
+    --border2: #2f4a3c;
+    --text: #e8f2ec;
+    --muted: #8aa396;
+    --green: #2dd47a;
+    --green-dim: #1a9a55;
+    --green-glow: rgba(45, 212, 122, 0.18);
+    --amber: #f5b942;
+    --red: #f07178;
+    --radius: 14px;
+    --shadow: 0 12px 40px rgba(0,0,0,.35);
+    --font: "DM Sans", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--green); text-decoration: none; }
+  code, pre { font-family: var(--mono); font-size: 12.5px; }
+  input, button, select, textarea { font-family: inherit; }
+  .hidden { display: none !important; }
+
+  /* ========== AUTH (inside app, no external page) ========== */
+  #authShell {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% -10%, rgba(45,212,122,.12), transparent 55%),
+      radial-gradient(ellipse 50% 40% at 100% 100%, rgba(45,212,122,.06), transparent 50%),
+      var(--bg);
+  }
+  .auth-card {
+    width: 100%;
+    max-width: 400px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px 28px 28px;
+    box-shadow: var(--shadow);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .brand-mark {
+    width: 42px; height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #2dd47a, #148f4a);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 18px; color: #042;
+    box-shadow: 0 0 24px var(--green-glow);
+  }
+  .brand-name {
+    font-size: 22px; font-weight: 700; letter-spacing: 0.04em;
+  }
+  .brand-sub {
+    color: var(--muted); font-size: 13px; margin-bottom: 28px;
+  }
+  .auth-tabs {
+    display: flex; gap: 6px;
+    background: var(--bg2);
+    padding: 4px;
+    border-radius: 12px;
+    margin-bottom: 22px;
+  }
+  .auth-tabs button {
+    flex: 1; border: 0; background: transparent;
+    color: var(--muted); padding: 10px; border-radius: 9px;
+    font-weight: 600; font-size: 14px; cursor: pointer;
+    transition: .15s;
+  }
+  .auth-tabs button.active {
+    background: var(--surface2);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0,0,0,.25);
+  }
+  label {
+    display: block; font-size: 12.5px; font-weight: 600;
+    color: var(--muted); margin-bottom: 6px; margin-top: 14px;
+  }
+  input[type="email"], input[type="password"], input[type="text"],
+  input[type="number"], input[type="url"], textarea, select {
+    width: 100%;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .15s;
+  }
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--green-dim);
+    box-shadow: 0 0 0 3px var(--green-glow);
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border: 0; border-radius: 10px; padding: 12px 18px;
+    font-weight: 600; font-size: 14px; cursor: pointer;
+    transition: .15s; width: 100%; margin-top: 18px;
+  }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn.primary {
+    background: linear-gradient(180deg, #34e087, #1fb862);
+    color: #062814;
+    box-shadow: 0 4px 16px var(--green-glow);
+  }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.06); }
+  .btn.secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border2);
+    width: auto; margin-top: 10px;
+  }
+  .btn.ghost {
+    background: transparent; color: var(--muted);
+    border: 1px solid var(--border); width: auto; margin-top: 0; padding: 8px 12px;
+  }
+  .btn.danger {
+    background: rgba(240,113,120,.15); color: var(--red);
+    border: 1px solid rgba(240,113,120,.3); width: auto;
+  }
+  .msg {
+    margin-top: 12px; font-size: 13px; min-height: 18px;
+  }
+  .msg.ok { color: var(--green); }
+  .msg.err { color: var(--red); }
+
+  /* ========== APP SHELL ========== */
+  #appShell { display: none; min-height: 100vh; }
+  .layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    min-height: 100vh;
+  }
+  .sidebar {
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    padding: 20px 14px;
+    display: flex; flex-direction: column;
+    position: sticky; top: 0; height: 100vh;
+  }
+  .side-brand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 10px 20px;
+  }
+  .nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 12px; border-radius: 10px;
+    color: var(--muted); font-weight: 500; font-size: 14px;
+    cursor: pointer; border: 0; background: transparent; text-align: left; width: 100%;
+    transition: .12s;
+  }
+  .nav-item:hover { background: var(--surface); color: var(--text); }
+  .nav-item.active {
+    background: var(--green-glow);
+    color: var(--green);
+  }
+  .nav-item .ico { width: 20px; text-align: center; font-size: 15px; }
+  .side-foot {
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    font-size: 12px; color: var(--muted);
+  }
+  .side-foot .email { color: var(--text); font-weight: 500; word-break: break-all; margin-bottom: 8px; }
+
+  .main {
+    padding: 28px 32px 48px;
+    max-width: 960px;
+  }
+  .topbar-mobile {
+    display: none;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+    align-items: center; gap: 12px;
+  }
+  .menu-btn {
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); width: 40px; height: 40px; border-radius: 10px;
+    font-size: 18px; cursor: pointer;
+  }
+  .page-title {
+    font-size: 22px; font-weight: 700; margin-bottom: 4px;
+  }
+  .page-sub { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .stat .lbl { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .stat .num { font-size: 22px; font-weight: 700; margin-top: 4px; font-family: var(--mono); }
+  .stat .num.on { color: var(--green); }
+  .stat .num.off { color: var(--amber); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    margin-bottom: 16px;
+  }
+  .card h3 {
+    font-size: 15px; font-weight: 650; margin-bottom: 12px;
+  }
+  .hint {
+    font-size: 12.5px; color: var(--muted); margin-top: 8px; line-height: 1.55;
+  }
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+  }
+  .badge.ok { background: var(--green-glow); color: var(--green); }
+  .badge.warn { background: rgba(245,185,66,.15); color: var(--amber); }
+
+  .api-key-box {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px;
+    font-family: var(--mono); font-size: 13px; word-break: break-all;
+  }
+
+  .qr-wrap {
+    margin-top: 16px;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .qr-frame {
+    position: relative;
+    background: #fff;
+    padding: 14px;
+    border-radius: 16px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.3);
+  }
+  .qr-frame img, .qr-frame canvas {
+    display: block; width: 260px; height: 260px;
+    border-radius: 8px;
+  }
+  .logo-preview {
+    width: 64px; height: 64px; border-radius: 12px;
+    object-fit: cover; border: 1px solid var(--border);
+    background: var(--bg2);
+  }
+  .logo-row {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 8px;
+  }
+
+  pre {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    overflow-x: auto;
+    color: #c8e6d4;
+    margin: 10px 0 18px;
+  }
+
+  table {
+    width: 100%; border-collapse: collapse; font-size: 13px;
+  }
+  th, td {
+    text-align: left; padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  .table-wrap { overflow-x: auto; }
+
+  @media (max-width: 820px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar {
+      position: fixed; left: 0; top: 0; z-index: 40;
+      transform: translateX(-105%);
+      transition: transform .2s; width: 260px;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .topbar-mobile { display: flex; }
+    .main { padding: 20px 16px 40px; }
+    .sidebar-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 30;
+    }
+    .sidebar-backdrop.show { display: block; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ========== LOGIN / REGISTER (in-app) ========== -->
+<div id="authShell">
+  <div class="auth-card">
+    <div class="brand">
+      <div class="brand-mark">F</div>
+      <div class="brand-name">FAMNIFY</div>
+    </div>
+    <div class="brand-sub">UPI Auto-Payment Gateway</div>
+
+    <div class="auth-tabs">
+      <button type="button" class="active" id="tabLogin" onclick="switchTab('login')">Login</button>
+      <button type="button" id="tabRegister" onclick="switchTab('register')">Register</button>
+    </div>
+
+    <div id="loginForm">
+      <label>Email</label>
+      <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email" />
+      <label>Password</label>
+      <input id="authPassword" type="password" placeholder="••••••••" autocomplete="current-password" />
+      <button class="btn primary" id="authBtn" onclick="submitAuth('login')">Login</button>
+      <div id="authMsg" class="msg"></div>
+    </div>
+
+    <div id="regForm" class="hidden">
+      <label>Email</label>
+      <input id="regEmail" type="email" placeholder="you@example.com" autocomplete="email" />
+      <label>Password (min 6)</label>
+      <input id="regPassword" type="password" placeholder="••••••••" autocomplete="new-password" />
+      <button class="btn primary" id="regBtn" onclick="submitAuth('register')">Create Account</button>
+      <div id="regMsg" class="msg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== DASHBOARD ========== -->
+<div id="appShell">
+  <div class="topbar-mobile">
+    <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+    <strong>Famnify</strong>
+  </div>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar(false)"></div>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="side-brand">
+        <div class="brand-mark" style="width:34px;height:34px;font-size:15px;border-radius:9px;">F</div>
+        <strong style="letter-spacing:.04em;">FAMNIFY</strong>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" data-section="home" onclick="showSection('home')"><span class="ico">⌂</span> Overview</button>
+        <button class="nav-item" data-section="config" onclick="showSection('config')"><span class="ico">⚙</span> Gateway Setup</button>
+        <button class="nav-item" data-section="test" onclick="showSection('test')"><span class="ico">▣</span> Test QR</button>
+        <button class="nav-item" data-section="docs" onclick="showSection('docs')"><span class="ico">{ }</span> API Docs</button>
+        <button class="nav-item" data-section="account" onclick="showSection('account')"><span class="ico">◉</span> Account</button>
+        <button class="nav-item hidden" id="ownerMenu" data-section="owner" onclick="showSection('owner')"><span class="ico">★</span> Owner Panel</button>
+      </nav>
+      <div class="side-foot">
+        <div class="email" id="sideEmail">—</div>
+        <button class="btn ghost" onclick="logout()">Logout</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- HOME -->
+      <div id="sec-home" class="section active">
+        <div class="page-title">Overview</div>
+        <div class="page-sub">Aapka FamPay UPI gateway status</div>
+        <div class="stats">
+          <div class="stat"><div class="lbl">Status</div><div class="num off" id="statStatus">OFF</div></div>
+          <div class="stat"><div class="lbl">Expiry</div><div class="num" id="statExpiry">15</div><div class="hint" style="margin:0">minutes</div></div>
+          <div class="stat"><div class="lbl">UPI</div><div class="num" id="statUpi" style="font-size:15px;">—</div></div>
+        </div>
+        <div class="card">
+          <h3>Your API Key</h3>
+          <div class="api-key-box">
+            <span id="apiKeyDisplay">—</span>
+            <button class="btn secondary" style="margin:0;padding:8px 12px;" onclick="copyApiKey()">Copy</button>
+          </div>
+          <div class="hint">Is key ko <code>X-API-Key</code> header me bhejo. Kabhi share mat karo publicly.</div>
+        </div>
+        <div class="card">
+          <h3>Quick start</h3>
+          <div class="hint">
+            1. <strong>Gateway Setup</strong> me FamPay UPI + Gmail App Password save karo<br>
+            2. Optional: apna logo URL daalo — QR ke beech me dikhega<br>
+            3. <strong>Test QR</strong> se payment try karo<br>
+            4. API Docs se apne app me integrate karo
+          </div>
+        </div>
+      </div>
+
+      <!-- CONFIG -->
+      <div id="sec-config" class="section">
+        <div class="page-title">Gateway Setup</div>
+        <div class="page-sub">UPI, Gmail, expiry aur brand logo</div>
+        <div class="card">
+          <label>FamPay / Bank UPI ID</label>
+          <input id="fampayUpi" placeholder="yourname@fam" />
+
+          <label>Gmail (payment alerts receive kare)</label>
+          <input id="gmailEmail" type="email" placeholder="you@gmail.com" />
+
+          <label>Gmail App Password (16 digit)</label>
+          <input id="gmailAppPassword" placeholder="xxxx xxxx xxxx xxxx" autocomplete="off" />
+
+          <label>Merchant Name (QR pe dikhega)</label>
+          <input id="merchantName" placeholder="Your Brand" value="Merchant" />
+
+          <label>QR / Order Expiry (minutes)</label>
+          <input id="expiryMinutes" type="number" min="1" max="1440" value="15" />
+          <div class="hint">Kitne minutes baad QR expire ho. Min 1 · Max 1440 (24h). Default 15.</div>
+
+          <label>Brand Logo URL (QR center)</label>
+          <input id="logoUrl" type="url" placeholder="https://yoursite.com/logo.png" />
+          <div class="logo-row">
+            <img id="logoPreview" class="logo-preview hidden" alt="logo" />
+            <div class="hint" style="margin:0;flex:1;">Public HTTPS image URL. Square PNG/JPG best. QR generate hone par center me dikhega.</div>
+          </div>
+          <input type="file" id="logoFile" accept="image/*" class="hidden" />
+          <button class="btn secondary" type="button" onclick="document.getElementById('logoFile').click()">Upload logo (local preview)</button>
+          <div class="hint">Upload sirf preview ke liye hai. Production me public URL save karo taaki API QR me logo aaye.</div>
+
+          <button class="btn primary" id="saveBtn" onclick="saveConfig()">Save &amp; Activate</button>
+          <button class="btn secondary" onclick="testMail()">Test Gmail Connection</button>
+          <div id="saveMsg" class="msg"></div>
+
+          <div class="hint" style="margin-top:16px;">
+            <strong>Gmail App Password:</strong> Google Account → Security → 2-Step Verification ON → App Passwords → Generate.
+            IMAP enable hona chahiye.
+          </div>
+        </div>
+      </div>
+
+      <!-- TEST -->
+      <div id="sec-test" class="section">
+        <div class="page-title">Test QR</div>
+        <div class="page-sub">Live order generate karke payment verify karo</div>
+        <div class="card">
+          <label>Amount (₹)</label>
+          <input id="testAmount" type="number" min="1" value="10" />
+          <button class="btn primary" onclick="testCreate()">Generate Test QR</button>
+          <div id="testResult" class="msg"></div>
+          <div class="qr-wrap">
+            <div class="qr-frame" id="qrPreview"></div>
+            <div id="testOrderMeta" class="hint"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DOCS -->
+      <div id="sec-docs" class="section">
+        <div class="page-title">API Documentation</div>
+        <div class="page-sub">Base URL: <code id="docBase"></code></div>
+        <div class="card">
+          <h3>1. Create Order</h3>
+          <pre>POST /v1/create
+Header: X-API-Key: YOUR_API_KEY
+Content-Type: application/json
+
+Body: { "amount": 100 }
+
+Response:
+{
+  "status": "success",
+  "order_id": "@FAMNIFYK8X2M1P0003E7A3F9B2C1",
+  "amount": 100,
+  "upi_link": "upi://pay?...",
+  "qr_url": "https://quickchart.io/qr?...",
+  "expiry_minutes": 15,
+  "expires_at": "2026-..."
+}</pre>
+
+          <h3>2. Check Payment Status</h3>
+          <pre>GET /v1/check?order_id=@FAMNIFY...&api_key=YOUR_API_KEY
+
+Response (paid):
+{
+  "status": "paid",
+  "order_id": "@FAMNIFY...",
+  "amount": 100,
+  "utr": "123456789012",
+  "paid_at": "2026-..."
+}</pre>
+
+          <h3>3. Test Gmail</h3>
+          <pre>GET /v1/testmail?api_key=YOUR_API_KEY</pre>
+
+          <h3>4. Order ID format</h3>
+          <div class="hint">
+            Clean IDs — no underscores:<br>
+            <code>@FAMNIFY</code> + alphanumeric only<br>
+            Example: <code>@FAMNIFY03977GRORPABCD12</code>
+          </div>
+
+          <h3>5. Python</h3>
+          <pre>import requests
+
+API_KEY = "YOUR_API_KEY"
+BASE = "<span id="docBasePy"></span>"
+
+r = requests.post(f"{BASE}/v1/create",
+    headers={"X-API-Key": API_KEY, "Content-Type": "application/json"},
+    json={"amount": 100})
+print(r.json())
+
+order_id = r.json()["order_id"]
+s = requests.get(f"{BASE}/v1/check",
+    params={"order_id": order_id, "api_key": API_KEY})
+print(s.json())</pre>
+        </div>
+      </div>
+
+      <!-- ACCOUNT -->
+      <div id="sec-account" class="section">
+        <div class="page-title">Account</div>
+        <div class="page-sub">Password aur session</div>
+        <div class="card">
+          <label>New password</label>
+          <input id="newPassword" type="password" placeholder="min 6 characters" />
+          <button class="btn primary" onclick="changePassword()">Update Password</button>
+          <div id="accMsg" class="msg"></div>
+        </div>
+      </div>
+
+      <!-- OWNER -->
+      <div id="sec-owner" class="section">
+        <div class="page-title">Owner Panel</div>
+        <div class="page-sub">Platform users aur gateways</div>
+        <div class="stats">
+          <div class="stat"><div class="lbl">Users</div><div class="num" id="ownerTotalUsers">0</div></div>
+          <div class="stat"><div class="lbl">Gateways</div><div class="num" id="ownerActiveGateways">0</div></div>
+          <div class="stat"><div class="lbl">Configured</div><div class="num" id="ownerConfigured">0</div></div>
+        </div>
+        <div class="card">
+          <h3>All Users</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Email</th>
+                  <th>API Key</th>
+                  <th>Configured</th>
+                  <th>Expiry</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="ownerUsersBody">
+                <tr><td colspan="5" style="text-align:center;color:var(--muted);">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Promote Owner</h3>
+          <label>Email</label>
+          <input id="promoteEmail" placeholder="user@example.com" />
+          <button class="btn primary" onclick="promoteOwner()">Make Owner</button>
+          <div id="ownerMsg" class="msg"></div>
+          <div class="hint">Owners list Firestore <code>admins</code> collection me store hoti hai (same as pehle).</div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDSRo4mlyWqqCknJFwUDNUWPvo7sTTn9j4",
+  authDomain: "famnify-4bf1d.firebaseapp.com",
+  databaseURL: "https://famnify-4bf1d-default-rtdb.firebaseio.com",
+  projectId: "famnify-4bf1d",
+  storageBucket: "famnify-4bf1d.firebasestorage.app",
+  messagingSenderId: "1046368377016",
+  appId: "1:1046368377016:web:bebecba89e8e2444dabc4d",
+  measurementId: "G-W9SCRTZTB1"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+let currentUser = null;
+let currentApiKey = null;
+let isOwner = false;
+let localLogoDataUrl = null;
+
+(function setDocsBase() {
+  const base = location.origin;
+  const el = document.getElementById("docBase");
+  const el2 = document.getElementById("docBasePy");
+  if (el) el.textContent = base;
+  if (el2) el2.textContent = base;
+})();
+
+function switchTab(m) {
+  const login = m !== "register";
+  document.getElementById("tabLogin").classList.toggle("active", login);
+  document.getElementById("tabRegister").classList.toggle("active", !login);
+  document.getElementById("loginForm").classList.toggle("hidden", !login);
+  document.getElementById("regForm").classList.toggle("hidden", login);
+}
+
+function setMsg(id, text, ok) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text || "";
+  el.className = "msg " + (ok ? "ok" : "err");
+}
+
+function genApiKey(email) {
+  const base = (email || "user").split("@")[0].toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12);
+  const rand = [...crypto.getRandomValues(new Uint8Array(6))]
+    .map(b => b.toString(16).padStart(2, "0")).join("");
+  return `fp_${base}_${rand}`;
+}
+
+async function submitAuth(m) {
+  m = m === "register" ? "register" : "login";
+  const P = m === "register" ? "reg" : "auth";
+  if (typeof firebase === "undefined") return setMsg(P + "Msg", "Firebase load nahi hua. Reload karo.", false);
+  const email = document.getElementById(P + "Email").value.trim().toLowerCase();
+  const password = document.getElementById(P + "Password").value;
+
+  if (!email || !email.includes("@")) return setMsg(P + "Msg", "Sahi email daalo", false);
+  if (!password || password.length < 6) return setMsg(P + "Msg", "Password min 6 characters", false);
+
+  document.getElementById(P + "Btn").disabled = true;
+  setMsg(P + "Msg", "Please wait...", true);
+
+  try {
+    if (m === "register") {
+      const cred = await auth.createUserWithEmailAndPassword(email, password);
+      const apiKey = genApiKey(email);
+      await db.collection("users").doc(cred.user.uid).set({
+        email,
+        apiKey,
+        role: "user",
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      setMsg(P + "Msg", "✅ Account ban gaya!", true);
+    } else {
+      await auth.signInWithEmailAndPassword(email, password);
+    }
+  } catch (e) {
+    let msg = e.message || "Error";
+    if (msg.includes("email-already-in-use")) msg = "Email already registered. Login karo.";
+    if (msg.includes("wrong-password") || msg.includes("invalid-credential")) msg = "Email ya password galat.";
+    if (msg.includes("user-not-found")) msg = "Account nahi mila. Pehle register karo.";
+    setMsg(P + "Msg", msg, false);
+  } finally {
+    document.getElementById(P + "Btn").disabled = false;
+  }
+}
+
+auth.onAuthStateChanged(async (user) => {
+  currentUser = user;
+  if (!user) {
+    document.getElementById("authShell").style.display = "flex";
+    document.getElementById("appShell").style.display = "none";
+    return;
+  }
+
+  document.getElementById("authShell").style.display = "none";
+  document.getElementById("appShell").style.display = "block";
+  document.getElementById("sideEmail").textContent = user.email || "";
+
+  let udata = {};
+  try {
+    const snap = await db.collection("users").doc(user.uid).get();
+    udata = snap.exists ? snap.data() : {};
+  } catch (e) {}
+
+  currentApiKey = udata.apiKey || null;
+  if (!currentApiKey) {
+    currentApiKey = genApiKey(user.email);
+    await db.collection("users").doc(user.uid).set({
+      email: user.email,
+      apiKey: currentApiKey,
+      role: "user"
+    }, { merge: true });
+  }
+  document.getElementById("apiKeyDisplay").textContent = currentApiKey;
+
+  isOwner = false;
+  try {
+    const adminDoc = await db.collection("admins").doc(user.email).get();
+    if (adminDoc.exists) isOwner = true;
+  } catch (e) {}
+  if (udata.role === "admin" || udata.role === "owner") isOwner = true;
+  document.getElementById("ownerMenu").classList.toggle("hidden", !isOwner);
+
+  await loadGatewayIntoForm();
+  if (isOwner) loadOwnerData();
+});
+
+async function loadGatewayIntoForm() {
+  if (!currentApiKey) return;
+  try {
+    const doc = await db.collection("gateways").doc(currentApiKey).get();
+    if (!doc.exists) {
+      setConfigured(false);
+      return;
+    }
+    const g = doc.data();
+    document.getElementById("fampayUpi").value = g.fampay_upi || "";
+    document.getElementById("gmailEmail").value = g.gmail_email || "";
+    document.getElementById("gmailAppPassword").value = g.gmail_app_password || "";
+    document.getElementById("merchantName").value = g.merchant_name || "Merchant";
+    document.getElementById("expiryMinutes").value = g.expiry_minutes || 15;
+    document.getElementById("logoUrl").value = g.logo_url || "";
+    updateLogoPreview(g.logo_url || "");
+    const ok = !!(g.fampay_upi && g.gmail_email && g.gmail_app_password);
+    setConfigured(ok);
+    document.getElementById("statStatus").textContent = ok ? "ON" : "OFF";
+    document.getElementById("statStatus").className = "num " + (ok ? "on" : "off");
+    document.getElementById("statExpiry").textContent = g.expiry_minutes || 15;
+    document.getElementById("statUpi").textContent = (g.fampay_upi || "—").split("@")[0];
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function setConfigured(ok) {
+  // reserved for badge if needed
+}
+
+function updateLogoPreview(url) {
+  const img = document.getElementById("logoPreview");
+  if (url) {
+    img.src = url;
+    img.classList.remove("hidden");
+  } else {
+    img.classList.add("hidden");
+  }
+}
+
+document.getElementById("logoUrl").addEventListener("input", (e) => {
+  localLogoDataUrl = null;
+  updateLogoPreview(e.target.value.trim());
+});
+
+document.getElementById("logoFile").addEventListener("change", (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    localLogoDataUrl = reader.result;
+    updateLogoPreview(localLogoDataUrl);
+    setMsg("saveMsg", "Local logo preview set. Public URL save karo taaki API QR me bhi aaye.", true);
+  };
+  reader.readAsDataURL(f);
+});
+
+async function saveConfig() {
+  if (!currentUser || !currentApiKey) return;
+
+  const upi = document.getElementById("fampayUpi").value.trim();
+  const gmail = document.getElementById("gmailEmail").value.trim();
+  const appPw = document.getElementById("gmailAppPassword").value.replace(/\s+/g, "");
+  const merchant = document.getElementById("merchantName").value.trim() || "Merchant";
+  let expiry = parseInt(document.getElementById("expiryMinutes").value, 10) || 15;
+  if (expiry < 1) expiry = 1;
+  if (expiry > 1440) expiry = 1440;
+  const logo = document.getElementById("logoUrl").value.trim();
+
+  if (!upi || !upi.includes("@")) return setMsg("saveMsg", "Sahi UPI ID daalo (name@fam)", false);
+  if (!gmail || !gmail.includes("@")) return setMsg("saveMsg", "Sahi Gmail daalo", false);
+  if (appPw.length < 12) return setMsg("saveMsg", "16-digit Gmail App Password daalo", false);
+
+  document.getElementById("saveBtn").disabled = true;
+  try {
+    await db.collection("gateways").doc(currentApiKey).set({
+      api_key: currentApiKey,
+      uid: currentUser.uid,
+      email: currentUser.email,
+      fampay_upi: upi,
+      gmail_email: gmail,
+      gmail_app_password: appPw,
+      merchant_name: merchant,
+      expiry_minutes: expiry,
+      logo_url: logo || "",
+      active: true,
+      updated_at: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    setMsg("saveMsg", "✅ Saved & Activated!", true);
+    document.getElementById("statStatus").textContent = "ON";
+    document.getElementById("statStatus").className = "num on";
+    document.getElementById("statExpiry").textContent = expiry;
+    document.getElementById("statUpi").textContent = upi.split("@")[0];
+  } catch (e) {
+    setMsg("saveMsg", "Save fail: " + e.message, false);
+  } finally {
+    document.getElementById("saveBtn").disabled = false;
+  }
+}
+
+async function testMail() {
+  if (!currentApiKey) return;
+  setMsg("saveMsg", "⏳ Gmail check...", true);
+  try {
+    const res = await fetch(`/v1/testmail?api_key=${encodeURIComponent(currentApiKey)}`);
+    const data = await res.json();
+    if (data.status === "ok") {
+      setMsg("saveMsg", `✅ Gmail connected · Scanned ${data.debug.scanned} · FamPay ${data.debug.famMatched}`, true);
+    } else {
+      setMsg("saveMsg", `❌ ${data.debug?.error || data.message}`, false);
+    }
+  } catch (e) {
+    setMsg("saveMsg", "❌ " + e.message, false);
+  }
+}
+
+async function testCreate() {
+  if (!currentApiKey) return;
+  const amount = parseFloat(document.getElementById("testAmount").value) || 10;
+  setMsg("testResult", "⏳ QR ban raha hai...", true);
+  document.getElementById("qrPreview").innerHTML = "";
+  document.getElementById("testOrderMeta").textContent = "";
+  try {
+    const res = await fetch("/v1/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-API-Key": currentApiKey },
+      body: JSON.stringify({ amount })
+    });
+    const data = await res.json();
+    if (res.ok && data.status === "success") {
+      setMsg("testResult", `✅ ${data.order_id}`, true);
+      document.getElementById("testOrderMeta").textContent =
+        `Amount ₹${data.amount} · Expiry ${data.expiry_minutes || 15} min · ${data.expires_at || ""}`;
+
+      const logo = localLogoDataUrl || data.logo_url || document.getElementById("logoUrl").value.trim();
+      let qr = data.qr_url;
+      if (logo && logo.startsWith("http") && !qr.includes("centerImageUrl")) {
+        qr += `&centerImageUrl=${encodeURIComponent(logo)}&centerImageSizeRatio=0.28`;
+      }
+      if (localLogoDataUrl && data.upi_link) {
+        // overlay logo client-side for data-URL logos
+        drawQrWithLogo(data.upi_link, localLogoDataUrl);
+      } else if (qr) {
+        document.getElementById("qrPreview").innerHTML = `<img src="${qr}" alt="QR" />`;
+      }
+    } else {
+      setMsg("testResult", `❌ ${data.message || JSON.stringify(data)}`, false);
+    }
+  } catch (e) {
+    setMsg("testResult", "❌ " + e.message, false);
+  }
+}
+
+function drawQrWithLogo(upiLink, logoDataUrl) {
+  // Use quickchart without logo, then composite if possible; simplest: show QR + logo badge note
+  const qr = `https://quickchart.io/qr?text=${encodeURIComponent(upiLink)}&size=320&margin=2`;
+  const box = document.getElementById("qrPreview");
+  box.innerHTML = `
+    <div style="position:relative;width:260px;height:260px;">
+      <img src="${qr}" alt="QR" style="width:260px;height:260px;border-radius:8px;" />
+      <img src="${logoDataUrl}" alt="" style="position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:12px;border:3px solid #fff;background:#fff;object-fit:cover;box-shadow:0 2px 8px rgba(0,0,0,.25);" />
+    </div>`;
+}
+
+function copyApiKey() {
+  navigator.clipboard.writeText(currentApiKey || "").then(() => alert("API Key copied!"));
+}
+
+function logout() {
+  auth.signOut();
+}
+
+function showSection(name) {
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(m => m.classList.remove("active"));
+  const sec = document.getElementById("sec-" + name);
+  if (sec) sec.classList.add("active");
+  const menu = document.querySelector(`.nav-item[data-section="${name}"]`);
+  if (menu) menu.classList.add("active");
+  toggleSidebar(false);
+  if (name === "owner" && isOwner) loadOwnerData();
+}
+
+function toggleSidebar(force) {
+  const sb = document.getElementById("sidebar");
+  const bd = document.getElementById("sidebarBackdrop");
+  const open = force === undefined ? !sb.classList.contains("open") : !!force;
+  sb.classList.toggle("open", open);
+  bd.classList.toggle("show", open);
+}
+
+async function changePassword() {
+  const newPass = document.getElementById("newPassword").value;
+  if (!newPass || newPass.length < 6) return setMsg("accMsg", "Password min 6 characters", false);
+  try {
+    await currentUser.updatePassword(newPass);
+    setMsg("accMsg", "✅ Password updated!", true);
+    document.getElementById("newPassword").value = "";
+  } catch (e) {
+    setMsg("accMsg", "Error: " + e.message + " (re-login karke try karo)", false);
+  }
+}
+
+async function loadOwnerData() {
+  if (!isOwner) return;
+  try {
+    const usersSnap = await db.collection("users").get();
+    const gatewaysSnap = await db.collection("gateways").get();
+    const gateways = {};
+    gatewaysSnap.forEach(d => { gateways[d.id] = d.data(); });
+
+    document.getElementById("ownerTotalUsers").textContent = usersSnap.size;
+    document.getElementById("ownerActiveGateways").textContent = gatewaysSnap.size;
+    let configured = 0;
+    Object.values(gateways).forEach(g => {
+      if (g.fampay_upi && g.gmail_email && g.gmail_app_password) configured++;
+    });
+    document.getElementById("ownerConfigured").textContent = configured;
+
+    const tbody = document.getElementById("ownerUsersBody");
+    tbody.innerHTML = "";
+    usersSnap.forEach(doc => {
+      const u = doc.data();
+      const apiKey = u.apiKey || "";
+      const g = gateways[apiKey] || {};
+      const conf = (g.fampay_upi && g.gmail_email) ? '<span class="badge ok">Yes</span>' : '<span class="badge warn">No</span>';
+      const exp = g.expiry_minutes || 15;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${u.email || doc.id}</td>
+        <td style="font-family:var(--mono);font-size:11px;">${apiKey ? apiKey.slice(0, 18) + "…" : "—"}</td>
+        <td>${conf}</td>
+        <td>${exp} min</td>
+        <td><button class="btn secondary" style="margin:0;padding:5px 10px;font-size:11px;" onclick="copyText('${apiKey}')">Copy Key</button></td>`;
+      tbody.appendChild(tr);
+    });
+  } catch (e) {
+    document.getElementById("ownerUsersBody").innerHTML =
+      `<tr><td colspan="5" style="color:var(--red);">Error: ${e.message}</td></tr>`;
+  }
+}
+
+function copyText(t) {
+  navigator.clipboard.writeText(t);
+  alert("Copied!");
+}
+
+async function promoteOwner() {
+  const email = (document.getElementById("promoteEmail").value || "").trim().toLowerCase();
+  if (!email || !email.includes("@")) return setMsg("ownerMsg", "Sahi email daalo", false);
+  try {
+    await db.collection("admins").doc(email).set({
+      email,
+      addedBy: currentUser.email,
+      addedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    setMsg("ownerMsg", `✅ ${email} ab owner hai`, true);
+    document.getElementById("promoteEmail").value = "";
+  } catch (e) {
+    setMsg("ownerMsg", "Error: " + e.message, false);
+  }
+}
+</script>
+</body>
+</html>
