@@ -1,0 +1,126 @@
+import os, json, time, hmac, hashlib, secrets
+from datetime import datetime, timezone, timedelta
+from http.server import BaseHTTPRequestHandler
+from urllib.parse import urlparse
+from firebase_admin import auth, firestore
+from api import get_db
+
+DEFAULT = {"user": "jubaraj", "salt": "famnify-admin-v1", "hash": "8909aaca2f67c92edc56b8395e59f162f49e82515225eb6b96943900ccc4066c"}
+
+
+def pw_hash(pw, salt):
+    return hashlib.pbkdf2_hmac("sha256", pw.encode(), salt.encode(), 300000).hex()
+
+
+def sign(data, cred):
+    secret = (os.environ.get("ADMIN_SECRET") or os.environ.get("FIREBASE_SERVICE_ACCOUNT")
+              or os.environ.get("FIREBASE_PRIVATE_KEY") or "")
+    if not secret:
+        raise RuntimeError("server secret missing")
+    return hmac.new(secret.encode(), (data + cred["hash"]).encode(), hashlib.sha256).hexdigest()
+
+
+def run(action, body, token, ip):
+    db = get_db()
+    conf = db.collection("config")
+    cred = conf.document("admin").get().to_dict() or DEFAULT
+    if action == "public":
+        site = conf.document("site").get().to_dict() or {}
+        return {"base_url": site.get("base_url", ""), "broadcast": site.get("broadcast")}, 200
+    if action == "login":
+        hour = int(time.time() // 900)
+        keys = [(f"lock_{hashlib.sha256(ip.encode()).hexdigest()[:20]}_{hour}", 5), (f"lock_all_{hour}", 30)]
+        for key, limit in keys:
+            ref = conf.document(key)
+            ref.set({"n": firestore.Increment(1)}, merge=True)
+            if ref.get().to_dict()["n"] > limit:
+                return {"error": "Bahut zyada galat koshish. 15 minute baad try karo."}, 429
+        user = str(body.get("username", "")).strip().lower()
+        good = hmac.compare_digest(pw_hash(str(body.get("password", "")), cred["salt"]), cred["hash"])
+        if not (good and user == cred["user"]):
+            return {"error": "Username ya password galat hai."}, 401
+        exp = str(int(time.time()) + 3600)
+        return {"token": exp + "." + sign(exp, cred)}, 200
+
+    exp, _, mac = token.partition(".")
+    if not (exp.isdigit() and int(exp) > time.time() and hmac.compare_digest(mac, sign(exp, cred))):
+        return {"error": "Login again"}, 401
+    site_ref = conf.document("site")
+    site = site_ref.get().to_dict() or {}
+    blocked = (conf.document("blocked").get().to_dict() or {}).get("uids", [])
+
+    if action == "data":
+        gates = {d.to_dict().get("uid"): d.to_dict() for d in db.collection("gateways").stream()}
+        ist = timezone(timedelta(hours=5, minutes=30))
+        today = int(datetime.now(ist).replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000)
+        users = []
+        for u in auth.list_users().iterate_all():
+            m = u.user_metadata
+            seen = max(m.last_sign_in_timestamp or 0, m.last_refresh_timestamp or 0)
+            g = gates.get(u.uid) or {}
+            users.append({"uid": u.uid, "email": u.email, "joined": m.creation_timestamp, "seen": seen,
+                          "today": seen >= today, "gateway": bool(g.get("active")), "upi": g.get("fampay_upi", ""),
+                          "blocked": u.uid in blocked})
+        return {"users": users, "base_url": site.get("base_url", ""), "history": site.get("url_history", []),
+                "username": cred["user"]}, 200
+    if action in ("block", "unblock"):
+        u = auth.get_user_by_email(str(body.get("email", "")))
+        off = action == "block"
+        auth.update_user(u.uid, disabled=off)
+        if off:
+            auth.revoke_refresh_tokens(u.uid)
+        op = firestore.ArrayUnion if off else firestore.ArrayRemove
+        conf.document("blocked").set({"uids": op([u.uid])}, merge=True)
+        return {"ok": True}, 200
+    if action == "broadcast":
+        text = str(body.get("text", "")).strip()[:300]
+        secs = max(3, min(86400, int(body.get("seconds") or 10)))
+        msg = {"id": secrets.token_hex(6), "text": text, "seconds": secs, "sent": int(time.time())} if text else None
+        site_ref.set({"broadcast": msg}, merge=True)
+        return {"ok": True}, 200
+    if action == "url":
+        url = str(body.get("url", "")).strip().rstrip("/")
+        p = urlparse(url)
+        if p.scheme != "https" or not p.netloc or any(c in url for c in " \"'<>\\"):
+            return {"error": "Sahi https:// URL daalo"}, 400
+        old = [h for h in [site.get("base_url")] + site.get("url_history", []) if h and h != url]
+        site_ref.set({"base_url": url, "url_history": old[:10]}, merge=True)
+        return {"ok": True}, 200
+    if action == "creds":
+        user = str(body.get("username", "")).strip().lower()
+        pw = str(body.get("password", ""))
+        if len(user) < 4 or "@" in user or len(pw) < 6:
+            return {"error": "Username 4+ (bina @), password 6+ characters"}, 400
+        salt = secrets.token_hex(16)
+        conf.document("admin").set({"user": user, "salt": salt, "hash": pw_hash(pw, salt)})
+        return {"ok": True}, 200
+    return {"error": "unknown action"}, 404
+
+
+class handler(BaseHTTPRequestHandler):
+    def _go(self, body, action):
+        ip = (self.headers.get("x-real-ip") or self.headers.get("x-forwarded-for") or "?").split(",")[0]
+        token = (self.headers.get("Authorization") or "").replace("Bearer ", "")
+        try:
+            out, code = run(action, body, token, ip)
+        except Exception as e:
+            print("admin error:", repr(e))
+            out, code = {"error": "Server error"}, 500
+        data = json.dumps(out).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        self._go({}, "public")
+
+    def do_POST(self):
+        try:
+            n = min(int(self.headers.get("Content-Length") or 0), 4000)
+            body = json.loads(self.rfile.read(n) or b"{}")
+            action = str(body.get("action", ""))
+        except Exception:
+            body, action = {}, ""
+        self._go(body, action)
